@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>BuildWise: site cost control</title>
+<style>
+@import url(https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap);
+:root{--bg:#f3f5f4;--card:#fff;--ink:#12262b;--mute:#566a6f;--line:#dde4e2;--brand:#0e3b40;--go:#c2470a;--bad:#b42318;--soft:#eaf0ef;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1517;--card:#132225;--ink:#eaf2f0;--mute:#9db1b4;--line:#263a3e;--brand:#14474d;--bad:#ff8a7a;--soft:#1b2f33;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+header,main{max-width:720px;margin:auto;padding:12px 16px}header{display:flex;gap:10px;align-items:center;padding-top:calc(12px + env(safe-area-inset-top))}header b{margin-right:auto;font-size:19px;font-weight:800;letter-spacing:-.02em}#pick{max-width:44vw}
+button,input,select{font:inherit;color:inherit;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:9px 14px}
+button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:active{transform:scale(.98)}:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.go{background:var(--go);border-color:var(--go);color:#fff}.danger{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}h2{font-size:16px;margin:0 0 10px}small{display:block;color:var(--mute);font-size:13px}
+.hero{background:var(--brand);border:0;color:#fff}.hero small{color:#c3d8d9}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.big{font-size:clamp(28px,8.5vw,46px);font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.ring{width:88px;height:88px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(#ffb020 calc(var(--p)*1%),#ffffff26 0)}.ring b{width:68px;height:68px;border-radius:50%;background:var(--brand);display:grid;place-items:center}.over{background:conic-gradient(#ff7a66 100%,#0000 0)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;border-top:1px solid #ffffff26;padding-top:12px}.stats b{font-size:17px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.row>span{min-width:0;overflow-wrap:anywhere;flex:1}
+.item{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left}
+.bar{height:6px;background:var(--soft);border-radius:9px;margin-top:6px}.bar i{display:block;height:100%;border-radius:9px;background:var(--go)}
+img{width:52px;height:52px;object-fit:cover;border-radius:10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:180px;flex-direction:column;gap:2px;border:0;background:none;color:var(--mute)}nav small{color:inherit;font-size:12px}nav [aria-current]{color:var(--ink);background:var(--soft)}
+.fab{position:fixed;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;pointer-events:none}.fab button{pointer-events:auto;min-height:56px;border-radius:18px;box-shadow:0 8px 22px #0003}.fab .go{flex:1;max-width:340px}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--ink);width:min(440px,94vw);max-height:90dvh;padding:22px}dialog::backdrop{background:#04101299;backdrop-filter:blur(3px)}
+label{display:block;margin-bottom:12px;font-size:13px;font-weight:600}label input,label select{width:100%;margin-top:5px;font-size:16px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}.acts button{flex:1}.stack{display:grid;gap:8px;margin-bottom:16px}.stack button{justify-content:flex-start}
+.heard{font-size:21px;font-weight:600;min-height:60px}#msg{position:fixed;left:16px;right:16px;bottom:160px;text-align:center;pointer-events:none}#msg:not(:empty){background:var(--ink);color:var(--bg);border-radius:12px;padding:10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.tile{margin:0;padding:14px}.tile b{font-size:19px;overflow-wrap:anywhere}
+.chart{display:flex;align-items:flex-end;gap:8px;height:110px;margin-bottom:8px;border-bottom:1px solid var(--line)}.chart i{flex:1;background:var(--go);border-radius:6px 6px 0 0}
+.stage{margin-top:14px}input[type=range]{padding:0;border:0;accent-color:var(--go)}
+header b button{border:0;background:none;padding:0;font-weight:800}h1{font-size:24px}.proj{width:100%;flex-direction:column;align-items:flex-start;text-align:left;gap:2px}.go.proj{align-items:center}
+body{background:radial-gradient(900px 420px at 50% -80px,#0e3b4026,#0000) var(--bg)}header{position:sticky;top:0;z-index:5;max-width:none;padding-left:max(16px,calc(50% - 344px));padding-right:max(16px,calc(50% - 344px));background:var(--card);border-bottom:1px solid var(--line)}
+header b button::before{content:"";width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--go) 50%,var(--brand) 50%)}
+.card{box-shadow:0 10px 30px #0e3b4012}.hero{background:radial-gradient(circle at 100% 0,#2b7a78,#0000 60%),var(--brand)}
+.land{background:linear-gradient(150deg,#0e3b40,#155e63);color:#fff;border-radius:28px;padding:26px 22px 8px;margin-bottom:14px;overflow:hidden}
+.land h1{font-size:clamp(34px,9vw,54px);line-height:1.08;letter-spacing:-.035em;margin:14px 0 8px}.land em{font-style:normal;color:#ffb020}.land p{color:#d3e6e6;max-width:38ch}
+.pill{display:inline-block;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600;background:#ffb02026;color:var(--ink);white-space:nowrap}.land .pill{color:#ffd27a}.pill.hot{color:var(--bad)}
+.art{display:block;width:100%;max-width:420px;height:auto;margin:12px 0 0 auto}.art .ln{stroke:#9fd0cf;stroke-width:2}.art .ac{fill:#ffb020;stroke:none}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.feat{margin:0}.feat b{display:block;margin-top:10px}
+.badge{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--soft);font-weight:800;flex:none}.row .badge{flex:none}.row>.badge+span{flex:1}
+.proj{display:flex;align-items:stretch}.proj .bar{display:block}.proj .top b{font-size:17px}.sec{margin-top:20px}
+.page{margin:4px 2px 14px}.page h1{margin:0;letter-spacing:-.03em}h2{letter-spacing:-.01em}.tile{border-top:4px solid var(--brand)}.tile:nth-child(even){border-top-color:var(--go)}
+</style></head><body>
+<header><b><button id="home" aria-label="BuildWise home" onclick="tab='Home';render();scrollTo(0,0)">BuildWise</button></b><select id="pick" aria-label="Project"></select><button onclick="settings()">Menu</button></header>
+<main id="view"></main><div id="msg" role="status"></div>
+<div class="fab"><button onclick="voice()" aria-label="Speak a command"></button><button class="go" onclick="expense()"></button></div><nav id="nav"></nav><dialog id="dlg"></dialog>
+<script>
+const CATS=['Materials','Labour','Equipment','Transport','Permits','Other'];
+const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>'₦'+Math.round(n).toLocaleString('en-NG');
+const today=()=>new Date().toLocaleDateString('en-CA');
+let db={cur:'',projects:[]},tab='Home',find='';
+try{db=JSON.parse(localStorage.getItem('bw'))||db}catch(e){}
+const P=()=>db.projects.find(p=>p.id===db.cur);
+function say(t){$('#msg').textContent=t;setTimeout(()=>$('#msg').textContent='',3000)}
+function save(){try{localStorage.setItem('bw',JSON.stringify(db))}catch(e){say('Not saved: storage is full or blocked. Back up in Settings.')}render()}
+const spent=p=>p.tx.reduce((a,t)=>a+t.amt,0);
+const stock=p=>p.stock.reduce((o,s)=>(o[s.item+' ('+s.unit+')']=(o[s.item+' ('+s.unit+')']||0)+s.qty,o),{});
+
+function form(title,fields,done,extra=''){
+ const d=$('#dlg');
+ d.innerHTML=`<h2>${title}</h2>`+fields.map(([k,l,type,val,opts])=>`<label>${l}${type==='select'?`<select id="f_${k}">${opts.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="f_${k}" type="${type}" value="${esc(val??'')}" ${type==='number'?'inputmode="decimal" step="any"':''} ${type==='file'?'accept="image/*" capture="environment"':''}>`}</label>`).join('')+`<div class="acts">${extra}<button id="no">Cancel</button><button class="go" id="yes">Save</button></div>`;
+ $('#no').onclick=()=>d.close();
+ $('#yes').onclick=async()=>{const v={};for(const [k,,type] of fields){const e=$('#f_'+k);v[k]=type==='number'?+e.value:type==='file'?e.files[0]:e.value.trim()}
+  if(await done(v)===false)return $('#dlg h2').textContent='Check the name and amount';d.close();save()};
+ d.open||d.showModal();
+}
+function projectForm(p,pre=p){form(p?'Edit project':'New project',[['name','Project name','text',pre?.name],['budget','Budget (₦)','number',pre?.budget],['start','Start date','date',pre?.start||p?.start||today()],['end','Target finish date','date',pre?.end||p?.end]],v=>{
+ if(!v.name||!(v.budget>0)||(v.end&&v.start&&v.end<v.start))return false;
+ if(p)Object.assign(p,v);else{tab='Site';const n={id:uid(),...v,tx:[],stock:[],files:[]};db.projects.push(n);db.cur=n.id}})}
+const need=()=>P()||(projectForm(),null);
+function expense(t={},st){const p=need();if(!p)return;
+ const f=[['note','What was it?','text',t.note||st?.item],['amt','Amount paid (₦)','number',t.amt],['cat','Category','select',t.cat||(st?'Materials':'Other'),CATS],['date','Date','date',t.date||today()]];
+ if(!t.id)f.push(['item','Material','text',st?.item],['qty','Quantity','number',st?.qty],['unit','Unit','select',st?.unit||'bags',['bags','tonnes','pieces','lengths','trips','litres']]);
+ form(t.id?'Edit entry':'Add entry',f,v=>{const {item,qty,unit,...e}=v,del=!!(item&&qty>0);
+  if((item||qty)&&!del)return false;if(!(e.amt>0)&&(t.id||!del))return false;e.note=e.note||item;if(!e.note)return false;
+  const id=t.id||uid(),o=p.tx.find(x=>x.id===t.id);if(o)Object.assign(o,e);else if(e.amt>0)p.tx.push({id,...e});
+  if(del)p.stock.push({id:uid(),eid:id,item:item.toLowerCase(),unit,qty,date:e.date})},t.id?'<button id="del">Delete</button>':'');
+ if(t.id)$('#del').onclick=e=>remove(e.target,'tx',t.id);
+ else{const d=document.createElement('details');d.open=!!st;d.innerHTML='<summary style="min-height:44px">Materials delivered to site?</summary>';['item','qty','unit'].forEach(k=>d.append($('#f_'+k).parentNode));$('#dlg .acts').before(d)}}
+function receive(sign=1,pre={}){const p=need();if(!p)return;
+ form(sign>0?'Receive materials':'Record materials used',[['item','Material','text',pre.item],['qty','Quantity','number',pre.qty],['unit','Unit','select',pre.unit||'bags',['bags','tonnes','pieces','lengths','trips','litres']]],v=>{
+  if(!v.item||!(v.qty>0))return false;if(sign<0&&(stock(p)[v.item+' ('+v.unit+')']||0)<v.qty){say('Not enough in stock');return false}
+  p.stock.push({id:uid(),item:v.item.toLowerCase(),unit:v.unit,qty:sign*v.qty,date:today()})})}
+function scan(){const p=need();if(!p)return;
+ form('Save receipt photo',[['name','Label','text','Receipt '+today()],['pic','Photo','file']],async v=>{
+  if(!v.pic||!v.name)return false;const b=await createImageBitmap(v.pic),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+  p.files.push({id:uid(),name:v.name,data:c.toDataURL('image/jpeg',.6)})})}
+function remove(btn,list,id){if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Confirm';return}const p=P();if(list==='tx'){const rest=p.stock.filter(x=>x.eid!==id);if(Object.values(stock({stock:rest})).some(q=>q<0))return say('Some of this delivery is already used.'),btn.textContent='Cannot delete';p.stock=rest}p[list]=p[list].filter(x=>x.id!==id);$('#dlg').close();save()}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function csv(){const p=P();if(!p)return say('Create a project first');const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ download('buildwise.csv','\ufeff'+[['Date','Category','Note','Amount'],...p.tx.map(t=>[t.date,t.cat,t.note,t.amt])].map(r=>r.map(q).join()).join('\n'),'text/csv')}
+async function share(){const p=P();if(!p)return say('Create a project first');const t=`${p.name}: spent ${money(spent(p))} of ${money(p.budget)}, ${money(p.budget-spent(p))} left.`;
+ try{navigator.share?await navigator.share({text:t}):(await navigator.clipboard.writeText(t),say('Summary copied'))}catch(e){}}
+function restore(el){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects.every(p=>p.tx&&p.stock&&p.files))throw 0;db=d;$('#dlg').close();save()}catch(e){say('That is not a BuildWise backup')}};r.readAsText(el.files[0])}
+const IC={chart:'M4 20V10M10 20V4M16 20v-7M2 20h20',home:'M3 11l9-7 9 7v9H3z',list:'M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0',cam:'M3 8h4l2-3h6l2 3h4v11H3zM12 16a3 3 0 100-6 3 3 0 000 6',mic:'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3M5 11a7 7 0 0014 0M12 18v3',plus:'M12 5v14M5 12h14',edit:'M4 20l4-1L20 7l-3-3L5 16z',down:'M12 4v11M7 11l5 5 5-5M5 20h14',share:'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+function erase(kind){const p=P(),d=$('#dlg');if(kind!=='all'&&!p)return say('There is no project yet');
+ const [title,info]={clear:['Clear project records',`Removes every entry, stock record and receipt in “${esc(p?.name)}”. The name and budget stay.`],project:['Delete project',`Removes “${esc(p?.name)}” and everything in it.`],all:['Erase all data','Removes every project from this device.']}[kind];
+ d.innerHTML=`<h2>${title}</h2><p>${info} This cannot be undone.</p><div class="stack"><button id="bk">${ic('down')}Download a backup first</button></div><label>Type DELETE to confirm<input id="word" autocomplete="off" autocapitalize="characters"></label><div class="acts"><button id="no">Keep my data</button><button class="go" id="yes" disabled style="opacity:.45">${title}</button></div>`;
+ $('#bk').onclick=()=>download('buildwise-backup.json',JSON.stringify(db),'application/json');$('#no').onclick=()=>d.close();
+ $('#word').oninput=e=>{const ok=e.target.value.trim().toUpperCase()==='DELETE';$('#yes').disabled=!ok;$('#yes').style.opacity=ok?1:.45};
+ $('#yes').onclick=()=>{if(kind==='clear')Object.assign(p,{tx:[],stock:[],files:[]});else{db.projects=kind==='all'?[]:db.projects.filter(x=>x!==p);db.cur=db.projects[0]?.id||''}d.close();tab='Home';save();say('Done. Data erased.')};
+ d.open||d.showModal()}
+const STAGES=['Site preparation','Foundation','Structure and blockwork','Roofing','Plumbing and electrical','Finishing'];
+const done=p=>STAGES.reduce((a,n)=>a+(p.stages?.[n]||0),0)/STAGES.length;
+const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+function setStage(i,v){const p=P();(p.stages||={})[STAGES[i]]=+v;save()}
+function kpis(p){const s=spent(p),used=s/p.budget*100,work=done(p),past=p.tx.filter(t=>t.date<=today());
+ const first=past.map(t=>t.date).sort()[0],age=first?days(first,today())+1:0,burn=age>=7?past.reduce((a,t)=>a+t.amt,0)/age:0;
+ const time=p.start&&p.end?Math.min(100,Math.max(0,days(p.start,today())/Math.max(1,days(p.start,p.end))*100)):null;
+ const forecast=work>=10&&s?s/work*100:0;
+ const status=used>100?'Over budget':!work?'Update stage progress to check cost against work':used>work+10?'Spending is ahead of the work done':time!==null&&time>work+10?'Work is behind schedule':'No budget or schedule warning';
+ const tile=(l,v,n)=>`<div class="card tile"><small>${l}</small><b>${v}</b><small>${n}</small></div>`;
+ const meter=(l,v)=>`<div class="row"><span>${l}<div class="bar"><i style="width:${Math.min(v,100)}%"></i></div></span><b>${Math.round(v)}%</b></div>`;
+ const wk=[...Array(8)].map((_,i)=>past.filter(t=>Math.floor(days(t.date,today())/7)===7-i).reduce((a,t)=>a+t.amt,0)),max=Math.max(...wk,1);
+ return `<div class="tiles">${tile('Average daily spend',burn?money(burn):'Not yet',burn?'Since first entry':'Needs 7 days of entries')}${tile('Budget lasts',burn&&s<p.budget?Math.floor((p.budget-s)/burn)+' days':'Not yet','At the average rate')}${tile('Forecast final cost',forecast?money(forecast):'Not yet',forecast?(forecast>p.budget?money(forecast-p.budget)+' over budget':'Within budget'):'Needs 10% progress')}${tile('Days to target',p.end?days(today(),p.end):'Not set',p.end?'Negative means late':'Add it in Menu')}</div>
+ <div class="card"><h2>Project health</h2><p>${status}</p>${meter('Budget used',used)}${meter('Work completed',work)}${time===null?'':meter('Time elapsed',time)}</div>
+ <div class="card"><h2>Weekly spend, last 8 weeks</h2><div class="chart" role="img" aria-label="Weekly spend, oldest first: ${wk.map(money).join(', ')}">${wk.map(n=>`<i style="height:${n/max*100}%"></i>`).join('')}</div><small>Highest week: ${money(Math.max(...wk))}. Latest week is on the right.</small></div>`}
+const stagesView=p=>`<div class="card"><h2>Stage progress</h2><small>${Math.round(done(p))}% complete overall. Stages count equally.</small>${STAGES.map((n,i)=>`<label class="stage">${n}: ${p.stages?.[n]||0}%<input type="range" min="0" max="100" step="5" value="${p.stages?.[n]||0}" onchange="setStage(${i},this.value)"></label>`).join('')}</div>`;
+
+function settings(){const d=$('#dlg'),b=(a,i,t,c='')=>`<button class="${c}" onclick="${a}">${ic(i)}${t}</button>`;
+ d.innerHTML=`<h2>Project</h2><div class="stack">${b('dlg.close();projectForm()','plus','New project')}${b('if(P())projectForm(P())','edit','Edit name and budget')}${b('share()','share','Share summary')}</div><h2>Backup and export</h2><div class="stack">${b('csv()','down','Export to spreadsheet (CSV)')}${b("download('buildwise-backup.json',JSON.stringify(db),'application/json')",'down','Download backup')}<label>Restore a backup (replaces current data)<input type="file" accept=".json" onchange="restore(this)"></label></div><h2 class="danger">Erase data</h2><div class="stack">${b("erase('clear')",'trash','Clear project records','danger')}${b("erase('project')",'trash','Delete project','danger')}${b("erase('all')",'trash','Erase all data','danger')}</div><div class="acts"><button onclick="dlg.close()">Close</button></div>`;d.open||d.showModal()}
+
+const txRows=list=>list.map(t=>`<button class="row item" onclick="expense(P().tx.find(x=>x.id==='${esc(t.id)}'))"><span>${esc(t.note)}<small>${t.cat}, ${t.date}</small></span><b>${money(t.amt)}</b></button>`).join('')||'<small>No entries to show.</small>';
+function list(){const p=P();$('#list').innerHTML=txRows(p.tx.filter(t=>(t.note+t.cat).toLowerCase().includes(find)).sort((a,b)=>b.date.localeCompare(a.date)))}
+function render(){
+ $('#pick').innerHTML=db.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===db.cur?'selected':''}>${esc(p.name)}</option>`).join('')||'<option>No project</option>';
+ $('#nav').innerHTML=[['Site','home','Overview'],['Progress','chart','Progress'],['Money','list','Entries'],['Files','cam','Receipts']].map(([k,i,l])=>`<button ${k===tab?'aria-current="page"':''} onclick="tab='${k}';render()">${ic(i)}<small>${l}</small></button>`).join('');
+ const p=P(),v=$('#view');
+ document.querySelector('.fab').style.display=tab==='Home'?'none':'';
+ const bare=tab==='Home'||!p;document.querySelector('#nav').style.display=bare?'none':'';document.querySelector('.fab').style.display=bare?'none':'';$('#pick').style.display=db.projects.length?'':'none';
+ if(bare){v.innerHTML=landing();return}
+
+ const s=spent(p),pc=s/p.budget*100;
+ if(tab==='Site'){const st=Object.entries(stock(p)).filter(([,q])=>q>0),last=[...p.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+ v.innerHTML=`<div class="card hero"><div class="top"><div><small>${s>p.budget?'Over budget by':'Left to spend'}</small><div class="big">${money(Math.abs(p.budget-s))}</div></div><div class="ring ${s>p.budget?'over':''}" style="--p:${Math.min(pc,100)}"><b>${Math.round(pc)}%</b></div></div><div class="stats"><div><small>Budget</small><b>${money(p.budget)}</b></div><div><small>Spent so far</small><b>${money(s)}</b></div></div>${pc>=80?`<p><b>${pc>100?'Budget exceeded. Review spending.':'Over 80% used. Check the remaining work.'}</b></p>`:''}</div>
+ ${kpis(p)}
+ <div class="card"><h2>Recent entries</h2>${txRows(last)}${p.tx.length>3?`<button style="width:100%" onclick="tab='Money';render()">See all entries</button>`:''}</div>
+ <div class="card"><h2>Where the money went</h2>${CATS.map(c=>[c,p.tx.filter(t=>t.cat===c).reduce((a,t)=>a+t.amt,0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<div class="row"><span>${c}<div class="bar"><i style="width:${n/s*100}%"></i></div></span><b>${money(n)}</b></div>`).join('')||'<small>Your spend by category will show here.</small>'}</div>`}
+ else if(tab==='Progress'){const st=Object.entries(stock(p)).filter(([,q])=>q>0);v.innerHTML=stagesView(p)+`<div class="card"><h2>Materials on site</h2>${st.map(([k,q])=>`<div class="row"><span>${esc(k)}</span><b>${+q.toFixed(2)}</b><button data-k="${esc(k)}" onclick="const m=this.dataset.k.match(/(.*) \\((.*)\\)$/);receive(-1,{item:m[1],unit:m[2]})">Record use</button></div>`).join('')||'<small>Deliveries you add will show here.</small>'}</div>`}
+ else if(tab==='Money'){v.innerHTML='<div class="card"><input style="width:100%" placeholder="Search expenses" aria-label="Search expenses" oninput="find=this.value.toLowerCase();list()"><div id="list"></div></div>';find='';list()}
+ else v.innerHTML=`<div class="card"><h2>Receipts and site photos</h2><button class="go" onclick="scan()">Add receipt photo</button>${p.files.map(f=>`<div class="row"><img src="${/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.data)?f.data:''}" alt=""><span style="flex:1">${esc(f.name)}</span><a href="${/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.data)?f.data:'#'}" download="receipt.jpg">Save</a><button onclick="remove(this,'files','${esc(f.id)}')">Delete</button></div>`).join('')}</div>`}
+const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const MULT={thousand:1e3,grand:1e3,k:1e3,million:1e6,m:1e6,billion:1e9,b:1e9};
+function clean(t){return t.toLowerCase().replace(/(\d),(?=\d{3})/g,'$1').replace(/₦|\bn(?=\d)/g,' naira ').replace(/(\d)(k|m|b)\b/g,'$1 $2').replace(/-(?=[a-z])/g,' ').replace(/\bhalf an? (?=million|billion|thousand)/g,'0.5 ').replace(/\b(\w+) and a half\b/g,(x,w)=>{const n=NUM[w]??(w==='a'?1:+w);return isNaN(n)?x:n+.5}).replace(/\ban? (?=hundred|thousand|million|billion)/g,'one ').replace(/[?!]|\.(?!\d)/g,' ').split(/\s+/).filter(Boolean)}
+function numbers(w){const out=[];let r=null;const end=()=>{if(r){r.v=r.total+r.cur;out.push(r);r=null}};
+ for(let i=0;i<w.length;i++){const t=w[i],d=/^\d+(\.\d+)?$/.test(t),n=d?+t:NUM[t];
+  if(n!==undefined){if(r&&r.cur){const c=r.cur%100;if(d||!(c===0||(c>=20&&c%10===0&&n<10)))end()}r=r||{a:i,total:0,cur:0};r.cur+=n;r.b=i}
+  else if(r&&t==='hundred'){r.cur=(r.cur||1)*100;r.b=i}
+  else if(r&&MULT[t]){r.total+=(r.cur||1)*MULT[t];r.cur=0;r.b=i}
+  else if(r&&t==='point'&&NUM[w[i+1]]<10){let f='';while(NUM[w[i+1]]<10)f+=NUM[w[++i]];r.cur+=+('0.'+f);r.b=i}
+  else if(!(r&&t==='and'&&(NUM[w[i+1]]!==undefined||/^\d/.test(w[i+1]))))end()}
+ end();return out}
+const UNIT={bag:'bags',tonne:'tonnes',ton:'tonnes',piece:'pieces',length:'lengths',trip:'trips',load:'trips',litre:'litres',liter:'litres'};
+const KEY={Labour:/\b(?:labou?r|mason|carpenter|welder|plumber|electrician|wages?|workers?|painter)\b/,Materials:/\b(?:cement|sand|granite|blocks?|rods?|iron|wood|timber|roofing|paint|tiles?|nails?|pipes?|cables?|material)\b/,Equipment:/\b(?:rent|hire|mixer|generator|scaffold|excavator|tools?|diesel)\b/,Transport:/\b(?:transport|delivery|truck|haulage|fuel|logistics)\b/,Permits:/\b(?:permit|approval|levy|survey|licen[cs]e)\b/};
+function when(t){const d=new Date(),m=t.match(/(\d+) days? ago/),day=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].findIndex(x=>t.includes(x));
+ if(t.includes('day before yesterday'))d.setDate(d.getDate()-2);else if(t.includes('yesterday'))d.setDate(d.getDate()-1);else if(m)d.setDate(d.getDate()-m[1]);else if(day>=0)d.setDate(d.getDate()-((d.getDay()-day+7)%7||7));return d.toLocaleDateString('en-CA')}
+function parse(text){const w=clean(text),t=w.join(' '),ns=numbers(w),big=ns.length?Math.max(...ns.map(n=>n.v)):0;let m;
+ if(m=t.match(/^(?:go to|open|show)(?: me)?(?: the)? (overview|home|site|money|files|progress|entries|expenses|receipts)\b/))return{do:'tab',tab:{overview:'Site',home:'Home',site:'Site',money:'Money',expenses:'Money',entries:'Money',progress:'Progress'}[m[1]]||'Files'};
+ if(m=t.match(/^(?:search|find)(?: for)? (.+)/))return{do:'find',q:m[1]};
+ if(/how much.*(left|remain)|^(what is |what's )?(my |the )?(balance|remaining)/.test(t))return{do:'left'};
+ if(/how much.*(spent|spend)/.test(t))return{do:'spent',cat:Object.keys(KEY).find(c=>t.includes(c.toLowerCase())||KEY[c].test(t))};
+ if(m=t.match(/how (?:many|much) (.+?)(?: (?:do|is|are|left|remain|in).*)?$/))return{do:'stock',item:m[1].replace(/^\w+s of /,'')};
+ if(m=t.match(/(?:new|create|add|start)(?: a)? (?:new )?project(?: called| named)? (.*?)(?: (?:with|budget)\b|$)/))return{do:'project',name:m[1].replace(/\b\w/g,c=>c.toUpperCase()),budget:big||''};
+ if(/(set|change|update).*budget/.test(t))return{do:'budget',budget:big};
+ if(/(delete|remove|undo).*(last|latest)/.test(t))return{do:'undo'};
+ if(/^(scan|take|snap|capture)\b/.test(t))return{do:'scan'};
+ if(m=t.match(/^(export|share)\b/))return{do:m[1]};
+ let q=ns.find(n=>UNIT[(w[n.b+1]||'').replace(/s$/,'')]),stockItem;
+ if(q){let i=q.b+2;if(w[i]==='of')i++;const item=[];while(w[i]&&!/^(for|at|from|cost|costing|worth|today|yesterday|naira|and|on)$/.test(w[i])&&!/^\d/.test(w[i]))item.push(w[i++]);stockItem={qty:q.v,unit:UNIT[w[q.b+1].replace(/s$/,'')],item:item.join(' ')}}
+ const money=ns.filter(n=>n!==q),paid=money.length?Math.max(...money.map(n=>n.v)):0;
+ if(q&&/\b(used|consumed|finished)\b/.test(t))return{do:'use',stock:stockItem};
+ if(q&&!paid)return{do:'receive',stock:stockItem};
+ if(!paid)return{do:'unknown'};
+ const each=q&&/\beach\b|\bper\b/.test(t);
+ return{do:'expense',stock:stockItem,amt:each?paid*q.v:paid,date:when(t),cat:Object.keys(KEY).find(c=>KEY[c].test(t))||'Other',note:text.trim().replace(/^./,c=>c.toUpperCase())}}
+
+let queue=[],rec;
+$('#dlg').addEventListener('close',()=>{rec?.abort();setTimeout(()=>{const n=queue.shift();n&&n()},50)});
+function reply(t){say(t);try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t.replace(/₦([\d,]+)/g,'$1 naira')))}catch(e){}}
+function run(text){const c=parse(text),p=P();
+ if(c.do==='unknown'){$('#heard').textContent='I didn’t catch an action in “'+text+'”. Try “Paid mason 25k”.';return}
+ $('#dlg').open&&$('#dlg').close();
+ setTimeout(()=>{
+  if(c.do==='project')return projectForm(null,c);
+  if(!p)return projectForm();
+  if(c.do==='tab'){tab=c.tab;render()}
+  else if(c.do==='find'){tab='Money';render();find=c.q;list()}
+  else if(c.do==='left')reply(`${money(p.budget-spent(p))} left of ${money(p.budget)}`)
+  else if(c.do==='spent')reply(`${money(spent({tx:p.tx.filter(x=>!c.cat||x.cat===c.cat)}))} spent ${c.cat?'on '+c.cat:''}`)
+  else if(c.do==='stock'){const h=Object.entries(stock(p)).filter(([k])=>k.includes(c.item));reply(h.map(([k,q])=>q+' '+k).join(', ')||'No '+c.item+' in stock')}
+  else if(c.do==='budget')projectForm(p,{name:p.name,budget:c.budget||p.budget})
+  else if(c.do==='undo'){const x=p.tx.at(-1);if(!x)return reply('No expense to delete');form('Delete this expense?',[],()=>{const rest=p.stock.filter(y=>y.eid!==x.id);if(Object.values(stock({stock:rest})).some(q=>q<0))return false;p.stock=rest;p.tx=p.tx.filter(y=>y!==x)});$('#dlg h2').textContent=`Delete ${x.note}, ${money(x.amt)}?`;$('#yes').textContent='Delete'}
+  else if(c.do==='scan')scan();else if(c.do==='share')share();else if(c.do==='export')csv();
+  else if(c.do==='use')receive(-1,c.stock);else if(c.do==='receive')expense({},c.stock);
+  else{expense(c,c.stock)}
+ },80)}
+function voice(){const d=$('#dlg'),S=window.SpeechRecognition||window.webkitSpeechRecognition;
+ d.innerHTML=`<h2>Say or type a command</h2><p class="heard" id="heard" aria-live="polite">${S?'Listening…':'Voice is not available in this browser. Type below.'}</p><small>“Bought 20 bags of cement for 185k yesterday”<br>“Used five bags of cement”<br>“How much is left?”<br>Join commands with “then”.</small><label>Command<input id="cmd"></label><div class="acts"><button id="x">Close</button><button id="again">Listen again</button><button class="go" id="do">Run</button></div>`;
+ const go=text=>{const [first,...rest]=text.split(/\bthen\b/i).map(x=>x.trim()).filter(Boolean);if(!first)return;queue=rest.map(x=>()=>{voice();rec?.abort();$('#cmd').value=x;$('#heard').textContent='Next: '+x});run(first)};
+ const listen=()=>{if(!S)return;rec?.abort();rec=new S();rec.lang='en-NG';rec.interimResults=true;rec.maxAlternatives=3;
+  rec.onresult=e=>{const r=e.results[e.results.length-1],alts=[...r].map(a=>a.transcript),best=alts.find(a=>parse(a).do!=='unknown')||alts[0];$('#heard')&&($('#heard').textContent=best);if(r.isFinal){$('#cmd').value=best;go(best)}};
+  rec.onerror=e=>{if(e.error!=='aborted'&&$('#heard'))$('#heard').textContent='Couldn’t hear you. Check microphone access, or type below.'};rec.start()};
+ $('#x').onclick=()=>{queue=[];d.close()};$('#again').onclick=listen;$('#do').onclick=()=>go($('#cmd').value);$('#cmd').onkeydown=e=>{if(e.key==='Enter')go(e.target.value)};
+ d.open||d.showModal();listen()}
+
+const ART=`<svg class="art" viewBox="0 0 320 150" aria-hidden="true"><path class="ln" d="M10 140H310M55 140V20M45 20H190M55 45L90 20M165 20v30"/><rect class="ac" x="150" y="50" width="30" height="16" rx="2"/><path class="ln" d="M120 140V85h90v55M210 140V60h70v80M120 112h90M150 85v55M180 85v55M210 87h70M210 114h70M245 60v80"/><rect class="ac" x="124" y="90" width="22" height="18"/><rect class="ac" x="250" y="66" width="24" height="17"/><rect class="ac" x="215" y="119" width="24" height="17"/></svg>`;
+function landing(){const all=db.projects,feat=(i,t,d)=>`<div class="card feat"><span class="badge">${ic(i)}</span><b>${t}</b><small>${d}</small></div>`;
+ const intro=`<section class="land"><span class="pill">Construction cost control</span><h1>Build with every naira <em>in sight.</em></h1><p>Track spend, materials, receipts and site progress in one place.</p><button class="go" onclick="projectForm()">${ic('plus')}${all.length?'New project':'Create your first project'}</button>${ART}</section>`;
+ if(all.length){const b=all.reduce((a,p)=>a+p.budget,0),sp=all.reduce((a,p)=>a+spent(p),0);
+  return intro+`<div class="tiles"><div class="card tile"><small>Total budget</small><b>${money(b)}</b></div><div class="card tile"><small>Total spent</small><b>${money(sp)}</b></div></div><h2 class="sec">Your projects</h2>${all.map(x=>{const u=spent(x)/x.budget*100;return `<button class="card proj" data-id="${esc(x.id)}" onclick="db.cur=this.dataset.id;tab='Site';save();scrollTo(0,0)"><span class="top"><b>${esc(x.name)}</b><span class="pill ${u>100?'hot':''}">${Math.round(u)}% used</span></span><span class="bar"><i style="width:${Math.min(u,100)}%"></i></span><small>${money(spent(x))} of ${money(x.budget)}. Work ${Math.round(done(x))}% complete.</small></button>`}).join('')}`}
+ return intro+`<div class="feats">${feat('list','Track spend','See where the money goes')}${feat('chart','Follow progress','Compare cost with work done')}${feat('mic','Just say it','Record entries by voice')}${feat('cam','Keep receipts','Photos stored with the project')}</div><div class="card"><h2>Start in three steps</h2>${['Name your project and set a budget','Add entries as money and materials move','Check the dashboard to spot overruns early'].map((t,i)=>`<div class="row"><span class="badge">${i+1}</span><span>${t}</span></div>`).join('')}</div>`}
+const HEAD={Progress:['Progress','Stages and materials on site'],Money:['Entries','Every payment, searchable'],Files:['Receipts','Proof of what you paid'],Site:['Overview','Budget, pace and project health']};
+const base=render;render=function(){base();const p=P();if(p&&HEAD[tab])$('#view').insertAdjacentHTML?.('afterbegin',`<div class="page"><h1>${HEAD[tab][0]}</h1><small>${esc(p.name)}. ${HEAD[tab][1]}.</small></div>`)};
+document.querySelector('.fab button').innerHTML=ic('mic')+'Speak';document.querySelector('.fab .go').innerHTML=ic('plus')+'Add entry';
+$('#pick').onchange=e=>{db.cur=e.target.value;if(tab==='Home')tab='Site';save()};
+render();
+</script></body></html>
