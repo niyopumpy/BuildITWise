@@ -40,6 +40,7 @@ header b button::before{content:"";width:28px;height:28px;border-radius:9px;back
 .badge{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--soft);font-weight:800;flex:none}.row .badge{flex:none}.row>.badge+span{flex:1}
 .proj{display:flex;align-items:stretch}.proj .bar{display:block}.proj .top b{font-size:17px}.sec{margin-top:20px}
 .page{margin:4px 2px 14px}.page h1{margin:0;letter-spacing:-.03em}h2{letter-spacing:-.01em}.tile{border-top:4px solid var(--brand)}.tile:nth-child(even){border-top-color:var(--go)}
+nav button{min-width:0;padding:8px 2px}nav small{font-size:11px}
 </style></head><body>
 <header><b><button id="home" aria-label="BuildWise home" onclick="tab='Home';render();scrollTo(0,0)">BuildWise</button></b><select id="pick" aria-label="Project"></select><button onclick="settings()">Menu</button></header>
 <main id="view"></main><div id="msg" role="status"></div>
@@ -63,11 +64,11 @@ function form(title,fields,done,extra=''){
  d.innerHTML=`<h2>${title}</h2>`+fields.map(([k,l,type,val,opts])=>`<label>${l}${type==='select'?`<select id="f_${k}">${opts.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="f_${k}" type="${type}" value="${esc(val??'')}" ${type==='number'?'inputmode="decimal" step="any"':''} ${type==='file'?'accept="image/*" capture="environment"':''}>`}</label>`).join('')+`<div class="acts">${extra}<button id="no">Cancel</button><button class="go" id="yes">Save</button></div>`;
  $('#no').onclick=()=>d.close();
  $('#yes').onclick=async()=>{const v={};for(const [k,,type] of fields){const e=$('#f_'+k);v[k]=type==='number'?+e.value:type==='file'?e.files[0]:e.value.trim()}
-  if(await done(v)===false)return $('#dlg h2').textContent='Check the name and amount';d.close();save()};
+  if(await done(v)===false)return $('#dlg h2').textContent='Fill in all required fields correctly';d.close();save()};
  d.open||d.showModal();
 }
-function projectForm(p,pre=p){form(p?'Edit project':'New project',[['name','Project name','text',pre?.name],['budget','Budget (₦)','number',pre?.budget],['start','Start date','date',pre?.start||p?.start||today()],['end','Target finish date','date',pre?.end||p?.end]],v=>{
- if(!v.name||!(v.budget>0)||(v.end&&v.start&&v.end<v.start))return false;
+function projectForm(p,pre=p){form(p?'Edit project':'New project',[['name','Project name','text',pre?.name],['kind','Building category','select',pre?.kind||PICK,[PICK,...Object.keys(TYPES)]],['type','Building type','select',pre?.type||PICK,[PICK,...(TYPES[pre?.kind]||[])]],['budget','Budget (₦)','number',pre?.budget],['start','Start date','date',pre?.start||p?.start||today()],['end','Target finish date','date',pre?.end||p?.end]],v=>{
+ if(!v.name||v.kind===PICK||v.type===PICK||!(v.budget>0)||(v.end&&v.start&&v.end<v.start))return false;
  if(p)Object.assign(p,v);else{tab='Site';const n={id:uid(),...v,tx:[],stock:[],files:[]};db.projects.push(n);db.cur=n.id}})}
 const need=()=>P()||(projectForm(),null);
 function expense(t={},st){const p=need();if(!p)return;
@@ -95,19 +96,29 @@ function csv(){const p=P();if(!p)return say('Create a project first');const q=s=
 async function share(){const p=P();if(!p)return say('Create a project first');const t=`${p.name}: spent ${money(spent(p))} of ${money(p.budget)}, ${money(p.budget-spent(p))} left.`;
  try{navigator.share?await navigator.share({text:t}):(await navigator.clipboard.writeText(t),say('Summary copied'))}catch(e){}}
 function restore(el){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects.every(p=>p.tx&&p.stock&&p.files))throw 0;db=d;$('#dlg').close();save()}catch(e){say('That is not a BuildWise backup')}};r.readAsText(el.files[0])}
-const IC={chart:'M4 20V10M10 20V4M16 20v-7M2 20h20',home:'M3 11l9-7 9 7v9H3z',list:'M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0',cam:'M3 8h4l2-3h6l2 3h4v11H3zM12 16a3 3 0 100-6 3 3 0 000 6',mic:'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3M5 11a7 7 0 0014 0M12 18v3',plus:'M12 5v14M5 12h14',edit:'M4 20l4-1L20 7l-3-3L5 16z',down:'M12 4v11M7 11l5 5 5-5M5 20h14',share:'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'};
+const IC={grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',table:'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16',chart:'M4 20V10M10 20V4M16 20v-7M2 20h20',home:'M3 11l9-7 9 7v9H3z',list:'M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0',cam:'M3 8h4l2-3h6l2 3h4v11H3zM12 16a3 3 0 100-6 3 3 0 000 6',mic:'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3M5 11a7 7 0 0014 0M12 18v3',plus:'M12 5v14M5 12h14',edit:'M4 20l4-1L20 7l-3-3L5 16z',down:'M12 4v11M7 11l5 5 5-5M5 20h14',share:'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 function erase(kind){const p=P(),d=$('#dlg');if(kind!=='all'&&!p)return say('There is no project yet');
- const [title,info]={clear:['Clear project records',`Removes every entry, stock record and receipt in “${esc(p?.name)}”. The name and budget stay.`],project:['Delete project',`Removes “${esc(p?.name)}” and everything in it.`],all:['Erase all data','Removes every project from this device.']}[kind];
+ const [title,info]={clear:['Clear project records',`Removes every entry, stock record, receipt and BOQ item in “${esc(p?.name)}”. The name and budget stay.`],project:['Delete project',`Removes “${esc(p?.name)}” and everything in it.`],all:['Erase all data','Removes every project from this device.']}[kind];
  d.innerHTML=`<h2>${title}</h2><p>${info} This cannot be undone.</p><div class="stack"><button id="bk">${ic('down')}Download a backup first</button></div><label>Type DELETE to confirm<input id="word" autocomplete="off" autocapitalize="characters"></label><div class="acts"><button id="no">Keep my data</button><button class="go" id="yes" disabled style="opacity:.45">${title}</button></div>`;
  $('#bk').onclick=()=>download('buildwise-backup.json',JSON.stringify(db),'application/json');$('#no').onclick=()=>d.close();
  $('#word').oninput=e=>{const ok=e.target.value.trim().toUpperCase()==='DELETE';$('#yes').disabled=!ok;$('#yes').style.opacity=ok?1:.45};
- $('#yes').onclick=()=>{if(kind==='clear')Object.assign(p,{tx:[],stock:[],files:[]});else{db.projects=kind==='all'?[]:db.projects.filter(x=>x!==p);db.cur=db.projects[0]?.id||''}d.close();tab='Home';save();say('Done. Data erased.')};
+ $('#yes').onclick=()=>{if(kind==='clear')Object.assign(p,{tx:[],stock:[],files:[],boq:[]});else{db.projects=kind==='all'?[]:db.projects.filter(x=>x!==p);db.cur=db.projects[0]?.id||''}d.close();tab='Home';save();say('Done. Data erased.')};
  d.open||d.showModal()}
 const STAGES=['Site preparation','Foundation','Structure and blockwork','Roofing','Plumbing and electrical','Finishing'];
-const done=p=>STAGES.reduce((a,n)=>a+(p.stages?.[n]||0),0)/STAGES.length;
+const PICK='Select one';
+const TYPES={Residential:['Bungalow','Detached duplex','Semi-detached duplex','Terrace houses','Block of flats','Mini flats / self-contain','Maisonette','Mansion','Estate development'],
+Commercial:['Shop or plaza','Office building','Hotel or short-let','Restaurant','Filling station','Shopping mall','Event centre'],
+Industrial:['Warehouse','Factory','Workshop','Cold room or storage','Farm building'],
+Institutional:['School','Hospital or clinic','Government building','Hostel'],
+'Religious and community':['Church','Mosque','Community hall','Recreation centre'],
+'External and civil works':['Fence and gate','Road or paving','Drainage','Borehole and water','Bridge or culvert'],
+'Renovation':['Full renovation','Extension','Roof replacement','Interior fit-out'],
+Other:['Mixed-use building','Other']};
+const stagesOf=p=>p.kind==='External and civil works'?['Survey and setting out','Excavation','Base and foundation','Main works','Finishing and cleanup']:p.kind==='Renovation'?['Assessment','Removal and demolition','Structural repairs','Plumbing and electrical','Finishing']:STAGES;
+const done=p=>stagesOf(p).reduce((a,n)=>a+(p.stages?.[n]||0),0)/stagesOf(p).length;
 const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
-function setStage(i,v){const p=P();(p.stages||={})[STAGES[i]]=+v;save()}
+function setStage(i,v){const p=P();(p.stages||={})[stagesOf(p)[i]]=+v;save()}
 function kpis(p){const s=spent(p),used=s/p.budget*100,work=done(p),past=p.tx.filter(t=>t.date<=today());
  const first=past.map(t=>t.date).sort()[0],age=first?days(first,today())+1:0,burn=age>=7?past.reduce((a,t)=>a+t.amt,0)/age:0;
  const time=p.start&&p.end?Math.min(100,Math.max(0,days(p.start,today())/Math.max(1,days(p.start,p.end))*100)):null;
@@ -119,7 +130,24 @@ function kpis(p){const s=spent(p),used=s/p.budget*100,work=done(p),past=p.tx.fil
  return `<div class="tiles">${tile('Average daily spend',burn?money(burn):'Not yet',burn?'Since first entry':'Needs 7 days of entries')}${tile('Budget lasts',burn&&s<p.budget?Math.floor((p.budget-s)/burn)+' days':'Not yet','At the average rate')}${tile('Forecast final cost',forecast?money(forecast):'Not yet',forecast?(forecast>p.budget?money(forecast-p.budget)+' over budget':'Within budget'):'Needs 10% progress')}${tile('Days to target',p.end?days(today(),p.end):'Not set',p.end?'Negative means late':'Add it in Menu')}</div>
  <div class="card"><h2>Project health</h2><p>${status}</p>${meter('Budget used',used)}${meter('Work completed',work)}${time===null?'':meter('Time elapsed',time)}</div>
  <div class="card"><h2>Weekly spend, last 8 weeks</h2><div class="chart" role="img" aria-label="Weekly spend, oldest first: ${wk.map(money).join(', ')}">${wk.map(n=>`<i style="height:${n/max*100}%"></i>`).join('')}</div><small>Highest week: ${money(Math.max(...wk))}. Latest week is on the right.</small></div>`}
-const stagesView=p=>`<div class="card"><h2>Stage progress</h2><small>${Math.round(done(p))}% complete overall. Stages count equally.</small>${STAGES.map((n,i)=>`<label class="stage">${n}: ${p.stages?.[n]||0}%<input type="range" min="0" max="100" step="5" value="${p.stages?.[n]||0}" onchange="setStage(${i},this.value)"></label>`).join('')}</div>`;
+const stagesView=p=>`<div class="card"><h2>Stage progress</h2><small>${Math.round(done(p))}% complete overall. Stages count equally.</small>${stagesOf(p).map((n,i)=>`<label class="stage">${n}: ${p.stages?.[n]||0}%<input type="range" min="0" max="100" step="5" value="${p.stages?.[n]||0}" onchange="setStage(${i},this.value)"></label>`).join('')}</div>`;
+
+const BOQ={build:{'Preliminaries':'Site clearing:m²|Setting out:sum|Temporary works and security:sum','Substructure':'Excavation:m³|Foundation concrete:m³|Foundation blockwork:m²|Hardcore and filling:m³|Ground floor slab:m³','Frame and walls':'Columns, beams and slabs concrete:m³|Reinforcement:kg|Formwork:m²|Blockwork:m²','Roofing':'Roof trusses:sum|Roof covering:m²','Doors and windows':'Doors:no|Windows:m²','Finishes':'Plastering:m²|Floor tiling:m²|Ceiling:m²|Painting:m²','Services':'Electrical installation:sum|Plumbing and sanitary:sum','External works':'Drainage:m|Fence and gate:sum|Paving:m²'},
+civil:{'Preliminaries':'Mobilisation:sum|Survey and setting out:sum','Earthworks':'Excavation:m³|Filling and compaction:m³|Disposal:m³','Main works':'Concrete:m³|Reinforcement:kg|Blockwork:m²|Pipes or kerbs:m|Surfacing:m²','Completion':'Finishing and cleanup:sum'},
+renovation:{'Preliminaries':'Survey and protection:sum','Removal':'Demolition and disposal:sum','Repairs':'Structural repairs:sum|Roof repairs:m²','Services':'Rewiring:sum|Plumbing replacement:sum','Finishes':'Plastering:m²|Floor tiling:m²|Painting:m²|Doors and windows:no'}};
+const tpl=p=>BOQ[p.kind==='External and civil works'?'civil':p.kind==='Renovation'?'renovation':'build'];
+function boqTotals(p){const sub=(p.boq||[]).reduce((a,x)=>a+x.qty*x.rate,0),con=sub*(p.con??5)/100,vat=(sub+con)*(p.vat??7.5)/100;return{sub,con,vat,total:sub+con+vat}}
+function loadBoq(){const p=P();p.boq=Object.entries(tpl(p)).flatMap(([sec,l])=>l.split('|').map(x=>{const[desc,unit]=x.split(':');return{id:uid(),sec,desc,unit,qty:0,rate:0}}));save()}
+function boqItem(id){const p=P(),o=(p.boq||[]).find(x=>x.id===id),secs=Object.keys(tpl(p));if(o&&!secs.includes(o.sec))secs.push(o.sec);
+ form(o?'Edit BOQ item':'Add BOQ item',[['sec','Section','select',o?.sec,secs],['desc','Description','text',o?.desc],['unit','Unit','select',o?.unit,['m²','m³','m','kg','no','sum','bags','tonnes','trips']],['qty','Quantity','number',o?.qty],['rate','Rate (₦)','number',o?.rate]],v=>{if(!v.desc||v.qty<0||v.rate<0)return false;o?Object.assign(o,v):(p.boq||=[]).push({id:uid(),...v})},o?'<button id="del">Delete</button>':'');
+ if(o)$('#del').onclick=e=>remove(e.target,'boq',id)}
+function boqRates(){const p=P();form('Contingency and VAT',[['con','Contingency (%)','number',p.con??5],['vat','VAT (%)','number',p.vat??7.5]],v=>{if(v.con<0||v.vat<0)return false;Object.assign(p,v)})}
+function boqBudget(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to replace budget';return}const p=P(),t=Math.round(boqTotals(p).total);if(!t)return say('Add quantities and rates first');p.budget=t;save();say('Budget updated')}
+function boqCsv(){const p=P(),t=boqTotals(p),q=x=>'"'+String(x).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ download('buildwise-boq.csv','\ufeff'+[['Section','Description','Unit','Quantity','Rate','Amount'],...(p.boq||[]).map(x=>[x.sec,x.desc,x.unit,x.qty,x.rate,x.qty*x.rate]),['','Subtotal','','','',t.sub],['','Contingency','','','',t.con],['','VAT','','','',t.vat],['','Total','','','',t.total]].map(r=>r.map(q).join()).join('\n'),'text/csv')}
+function boqView(p){const l=p.boq||[],t=boqTotals(p);if(!l.length)return `<div class="card"><h2>Bill of quantities</h2><p>Start with a template for this project, then enter your quantities and rates.</p><div class="acts"><button class="go" onclick="loadBoq()">Use template</button><button onclick="boqItem()">Add item</button></div></div>`;
+ const line=(a,b)=>`<div class="row"><span>${a}</span><b>${money(b)}</b></div>`;
+ return `<button class="go" style="width:100%;margin-bottom:14px" onclick="boqItem()">Add BOQ item</button>`+[...new Set(l.map(x=>x.sec))].map(sec=>{const r=l.filter(x=>x.sec===sec);return `<div class="card"><div class="top"><h2>${esc(sec)}</h2><b>${money(r.reduce((a,x)=>a+x.qty*x.rate,0))}</b></div>${r.map(x=>`<button class="row item" onclick="boqItem('${esc(x.id)}')"><span>${esc(x.desc)}<small>${x.qty} ${esc(x.unit)} × ${money(x.rate)}</small></span><b>${money(x.qty*x.rate)}</b></button>`).join('')}</div>`}).join('')+`<div class="card"><h2>Summary</h2>${line('Subtotal',t.sub)}${line(`Contingency ${p.con??5}%`,t.con)}${line(`VAT ${p.vat??7.5}%`,t.vat)}${line('BOQ total',t.total)}<div class="stack" style="margin-top:12px"><button onclick="boqRates()">Change contingency or VAT</button><button onclick="boqCsv()">Export BOQ (CSV)</button><button onclick="boqBudget(this)">Use total as project budget</button></div></div>`}
 
 function settings(){const d=$('#dlg'),b=(a,i,t,c='')=>`<button class="${c}" onclick="${a}">${ic(i)}${t}</button>`;
  d.innerHTML=`<h2>Project</h2><div class="stack">${b('dlg.close();projectForm()','plus','New project')}${b('if(P())projectForm(P())','edit','Edit name and budget')}${b('share()','share','Share summary')}</div><h2>Backup and export</h2><div class="stack">${b('csv()','down','Export to spreadsheet (CSV)')}${b("download('buildwise-backup.json',JSON.stringify(db),'application/json')",'down','Download backup')}<label>Restore a backup (replaces current data)<input type="file" accept=".json" onchange="restore(this)"></label></div><h2 class="danger">Erase data</h2><div class="stack">${b("erase('clear')",'trash','Clear project records','danger')}${b("erase('project')",'trash','Delete project','danger')}${b("erase('all')",'trash','Erase all data','danger')}</div><div class="acts"><button onclick="dlg.close()">Close</button></div>`;d.open||d.showModal()}
@@ -128,10 +156,10 @@ const txRows=list=>list.map(t=>`<button class="row item" onclick="expense(P().tx
 function list(){const p=P();$('#list').innerHTML=txRows(p.tx.filter(t=>(t.note+t.cat).toLowerCase().includes(find)).sort((a,b)=>b.date.localeCompare(a.date)))}
 function render(){
  $('#pick').innerHTML=db.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===db.cur?'selected':''}>${esc(p.name)}</option>`).join('')||'<option>No project</option>';
- $('#nav').innerHTML=[['Site','home','Overview'],['Progress','chart','Progress'],['Money','list','Entries'],['Files','cam','Receipts']].map(([k,i,l])=>`<button ${k===tab?'aria-current="page"':''} onclick="tab='${k}';render()">${ic(i)}<small>${l}</small></button>`).join('');
+ $('#nav').innerHTML=[['Home','home','Home'],['Site','grid','Overview'],['Progress','chart','Progress'],['BOQ','table','BOQ'],['Money','list','Entries'],['Files','cam','Receipts']].map(([k,i,l])=>`<button ${k===tab?'aria-current="page"':''} onclick="if('${k}'!=='Home'&&!P())return projectForm();tab='${k}';render();scrollTo(0,0)">${ic(i)}<small>${l}</small></button>`).join('');
  const p=P(),v=$('#view');
  document.querySelector('.fab').style.display=tab==='Home'?'none':'';
- const bare=tab==='Home'||!p;document.querySelector('#nav').style.display=bare?'none':'';document.querySelector('.fab').style.display=bare?'none':'';$('#pick').style.display=db.projects.length?'':'none';
+ const bare=tab==='Home'||!p;document.querySelector('#nav').style.display='';document.querySelector('.fab').style.display=bare?'none':'';$('#pick').style.display=db.projects.length?'':'none';
  if(bare){v.innerHTML=landing();return}
 
  const s=spent(p),pc=s/p.budget*100;
@@ -141,6 +169,7 @@ function render(){
  <div class="card"><h2>Recent entries</h2>${txRows(last)}${p.tx.length>3?`<button style="width:100%" onclick="tab='Money';render()">See all entries</button>`:''}</div>
  <div class="card"><h2>Where the money went</h2>${CATS.map(c=>[c,p.tx.filter(t=>t.cat===c).reduce((a,t)=>a+t.amt,0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<div class="row"><span>${c}<div class="bar"><i style="width:${n/s*100}%"></i></div></span><b>${money(n)}</b></div>`).join('')||'<small>Your spend by category will show here.</small>'}</div>`}
  else if(tab==='Progress'){const st=Object.entries(stock(p)).filter(([,q])=>q>0);v.innerHTML=stagesView(p)+`<div class="card"><h2>Materials on site</h2>${st.map(([k,q])=>`<div class="row"><span>${esc(k)}</span><b>${+q.toFixed(2)}</b><button data-k="${esc(k)}" onclick="const m=this.dataset.k.match(/(.*) \\((.*)\\)$/);receive(-1,{item:m[1],unit:m[2]})">Record use</button></div>`).join('')||'<small>Deliveries you add will show here.</small>'}</div>`}
+ else if(tab==='BOQ')v.innerHTML=boqView(p)
  else if(tab==='Money'){v.innerHTML='<div class="card"><input style="width:100%" placeholder="Search expenses" aria-label="Search expenses" oninput="find=this.value.toLowerCase();list()"><div id="list"></div></div>';find='';list()}
  else v.innerHTML=`<div class="card"><h2>Receipts and site photos</h2><button class="go" onclick="scan()">Add receipt photo</button>${p.files.map(f=>`<div class="row"><img src="${/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.data)?f.data:''}" alt=""><span style="flex:1">${esc(f.name)}</span><a href="${/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.data)?f.data:'#'}" download="receipt.jpg">Save</a><button onclick="remove(this,'files','${esc(f.id)}')">Delete</button></div>`).join('')}</div>`}
 const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
@@ -159,7 +188,7 @@ const KEY={Labour:/\b(?:labou?r|mason|carpenter|welder|plumber|electrician|wages
 function when(t){const d=new Date(),m=t.match(/(\d+) days? ago/),day=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].findIndex(x=>t.includes(x));
  if(t.includes('day before yesterday'))d.setDate(d.getDate()-2);else if(t.includes('yesterday'))d.setDate(d.getDate()-1);else if(m)d.setDate(d.getDate()-m[1]);else if(day>=0)d.setDate(d.getDate()-((d.getDay()-day+7)%7||7));return d.toLocaleDateString('en-CA')}
 function parse(text){const w=clean(text),t=w.join(' '),ns=numbers(w),big=ns.length?Math.max(...ns.map(n=>n.v)):0;let m;
- if(m=t.match(/^(?:go to|open|show)(?: me)?(?: the)? (overview|home|site|money|files|progress|entries|expenses|receipts)\b/))return{do:'tab',tab:{overview:'Site',home:'Home',site:'Site',money:'Money',expenses:'Money',entries:'Money',progress:'Progress'}[m[1]]||'Files'};
+ if(m=t.match(/^(?:go to|open|show)(?: me)?(?: the)? (overview|home|site|money|files|boq|progress|entries|expenses|receipts)\b/))return{do:'tab',tab:{overview:'Site',home:'Home',site:'Site',money:'Money',expenses:'Money',entries:'Money',progress:'Progress',boq:'BOQ'}[m[1]]||'Files'};
  if(m=t.match(/^(?:search|find)(?: for)? (.+)/))return{do:'find',q:m[1]};
  if(/how much.*(left|remain)|^(what is |what's )?(my |the )?(balance|remaining)/.test(t))return{do:'left'};
  if(/how much.*(spent|spend)/.test(t))return{do:'spent',cat:Object.keys(KEY).find(c=>t.includes(c.toLowerCase())||KEY[c].test(t))};
@@ -211,10 +240,11 @@ const ART=`<svg class="art" viewBox="0 0 320 150" aria-hidden="true"><path class
 function landing(){const all=db.projects,feat=(i,t,d)=>`<div class="card feat"><span class="badge">${ic(i)}</span><b>${t}</b><small>${d}</small></div>`;
  const intro=`<section class="land"><span class="pill">Construction cost control</span><h1>Build with every naira <em>in sight.</em></h1><p>Track spend, materials, receipts and site progress in one place.</p><button class="go" onclick="projectForm()">${ic('plus')}${all.length?'New project':'Create your first project'}</button>${ART}</section>`;
  if(all.length){const b=all.reduce((a,p)=>a+p.budget,0),sp=all.reduce((a,p)=>a+spent(p),0);
-  return intro+`<div class="tiles"><div class="card tile"><small>Total budget</small><b>${money(b)}</b></div><div class="card tile"><small>Total spent</small><b>${money(sp)}</b></div></div><h2 class="sec">Your projects</h2>${all.map(x=>{const u=spent(x)/x.budget*100;return `<button class="card proj" data-id="${esc(x.id)}" onclick="db.cur=this.dataset.id;tab='Site';save();scrollTo(0,0)"><span class="top"><b>${esc(x.name)}</b><span class="pill ${u>100?'hot':''}">${Math.round(u)}% used</span></span><span class="bar"><i style="width:${Math.min(u,100)}%"></i></span><small>${money(spent(x))} of ${money(x.budget)}. Work ${Math.round(done(x))}% complete.</small></button>`}).join('')}`}
+  return intro+`<div class="tiles"><div class="card tile"><small>Total budget</small><b>${money(b)}</b></div><div class="card tile"><small>Total spent</small><b>${money(sp)}</b></div></div><h2 class="sec">Your projects</h2>${all.map(x=>{const u=spent(x)/x.budget*100;return `<button class="card proj" data-id="${esc(x.id)}" onclick="db.cur=this.dataset.id;tab='Site';save();scrollTo(0,0)"><span class="top"><b>${esc(x.name)}</b><span class="pill ${u>100?'hot':''}">${Math.round(u)}% used</span></span><span class="bar"><i style="width:${Math.min(u,100)}%"></i></span><small>${esc(x.type||'Type not set')}</small><small>${money(spent(x))} of ${money(x.budget)}. Work ${Math.round(done(x))}% complete.</small></button>`}).join('')}`}
  return intro+`<div class="feats">${feat('list','Track spend','See where the money goes')}${feat('chart','Follow progress','Compare cost with work done')}${feat('mic','Just say it','Record entries by voice')}${feat('cam','Keep receipts','Photos stored with the project')}</div><div class="card"><h2>Start in three steps</h2>${['Name your project and set a budget','Add entries as money and materials move','Check the dashboard to spot overruns early'].map((t,i)=>`<div class="row"><span class="badge">${i+1}</span><span>${t}</span></div>`).join('')}</div>`}
-const HEAD={Progress:['Progress','Stages and materials on site'],Money:['Entries','Every payment, searchable'],Files:['Receipts','Proof of what you paid'],Site:['Overview','Budget, pace and project health']};
-const base=render;render=function(){base();const p=P();if(p&&HEAD[tab])$('#view').insertAdjacentHTML?.('afterbegin',`<div class="page"><h1>${HEAD[tab][0]}</h1><small>${esc(p.name)}. ${HEAD[tab][1]}.</small></div>`)};
+const HEAD={BOQ:['Bill of quantities','Planned quantities and rates'],Progress:['Progress','Stages and materials on site'],Money:['Entries','Every payment, searchable'],Files:['Receipts','Proof of what you paid'],Site:['Overview','Budget, pace and project health']};
+const basePF=projectForm;projectForm=function(p,pre=p){basePF(p,pre);const c=$('#f_kind'),t=$('#f_type');c.onchange=()=>t.innerHTML=[PICK,...(TYPES[c.value]||[])].map(o=>`<option>${o}</option>`).join('')};
+const base=render;render=function(){base();const p=P();if(p&&HEAD[tab])$('#view').insertAdjacentHTML?.('afterbegin',`<div class="page"><h1>${HEAD[tab][0]}</h1><small>${esc(p.name)}${p.type?', '+esc(p.type):''}. ${HEAD[tab][1]}.</small></div>`)};
 document.querySelector('.fab button').innerHTML=ic('mic')+'Speak';document.querySelector('.fab .go').innerHTML=ic('plus')+'Add entry';
 $('#pick').onchange=e=>{db.cur=e.target.value;if(tab==='Home')tab='Site';save()};
 render();
